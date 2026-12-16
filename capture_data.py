@@ -264,6 +264,7 @@ def main():
                 "tof_profile": args.tof_profile,
                 "raw_tof": args.raw_tof,
                 "warmup_seconds": args.warmup,
+                "ir_dot_projector_intensity": None,
                 "num_frames": args.num_frames,
                 "streams": descriptions,
                 "frame_counts": counts,
@@ -273,6 +274,10 @@ def main():
             print(f"Saving {', '.join(streams)} to {folder}", flush=True)
             try:
                 pipeline.start()
+                if device.getIrDrivers():
+                    if not device.setIrLaserDotProjectorIntensity(1.0):
+                        raise RuntimeError("Could not enable the IR dot projector at maximum brightness")
+                    metadata["ir_dot_projector_intensity"] = 1.0
                 frames = capture(pipeline, queues, descriptions, folder, args, counts)
                 preview = CapturePreview(streams)
                 for name, frame in frames.items():
