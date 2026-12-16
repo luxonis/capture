@@ -1,4 +1,53 @@
-# Stereo Capture Tool
+# OAK capture tools
+
+## Unified camera capture
+
+```bash
+conda run -n dai3 python capture_data.py --ip DEVICE_IP --num-frames 20
+conda run -n dai3 python capture_data.py --num-frames 20 --format npy --preview
+```
+
+Omit `--ip` to let DepthAI discover the device. The script detects connected camera
+sensors and uses the calibration's stereo socket assignments to name left and right.
+On RVC2 ToF devices, `tof_depth_raw` contains depth before host filtering, and
+`tof_depth` contains filtered depth. The RVC2 depth streams are paired by their
+original timestamp. On RVC4 ToF devices, `tof_depth` contains the device's
+decoded depth. These streams use the ToF sensor's output grid.
+
+`--raw-tof` also requests sensor packets in `tof_raw`. This is a separate stream
+from decoded depth and can increase link and disk bandwidth substantially.
+At 10 FPS, a 1344 × 7244 16-bit stream alone represents about 195 MB/s before
+transport overhead. Lower `--fps` if the device or transport cannot keep up.
+SDK and firmware support for sensor packets varies, so the script reports a
+timeout if the requested stream doesn't arrive.
+
+Each stream starts saving automatically after a three-second exposure and
+autofocus warmup measured from its first frame. Use `--warmup` and `--fps` to
+change the warmup and requested camera rate. `--preview` opens live windows
+and Q interrupts capture. Headless capture is the default and can also be
+selected with `--no-streams`.
+
+Every successful capture has exactly `--num-frames` files per detected stream.
+The left and right cameras are paired by DepthAI Sync. Each pair shares the left
+device timestamp in milliseconds as its filename suffix so the depth tools can
+open the pair. Each frame's original device timestamp and sequence number
+are retained in metadata. RGB and ToF are collected independently of stereo.
+The session folder contains a PNG preview, device EEPROM calibration in
+`calib.json`, and output intrinsics and geometry for each imaging stream in
+`metadata.json`. By default each frame is stored as a native DepthAI `.dai` file. With `--format npy`, color is stored as BGR,
+decoded depth as its numeric array, and raw ToF sensor data as a byte array.
+Use a recent DepthAI 3 build with `ImgFrame.save` for `.dai` and host
+`ImageFilters` for the RVC2 ToF depth pair.
+
+To generate depth from the saved stereo pairs, run this from the cv-methods
+checkout with a compatible replay device.
+
+```bash
+conda run -n dai3 python generate.py --method stereo --device-ip DEVICE_IP \
+  --capture CAPTURE_FOLDER --timestamp all --output-dir RUN_FOLDER
+```
+
+## Legacy stereo capture
 
 DepthAI capture script for stereo (and optionally RGB/depth) streams from OAK devices. Saves each frame as a `.dai` file (native `ImgFrame` serialization) with timestamps and optional calibration/metadata.
 
