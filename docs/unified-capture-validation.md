@@ -149,13 +149,23 @@ on this device; lowering the requested rate below 10 FPS is not supported.
 
 ## Coverage limits
 
-The USB-connected Myriad X was visible to the remote host. The SDK reported
-insufficient USB permissions under the user account, and the host required
-interactive sudo authentication. The originally requested RVC4 ToF camera remained busy/unavailable; the
+The originally requested RVC4 ToF camera remained busy/unavailable; the
 additional RVC4 ToF device was tested as described above. Its combined raw
 and stereo capture failed, and sustained payload throughput remains unverified. A requested additional stereo endpoint
 was absent from SDK discovery and could not be identified for safe capture.
 The audit checked saved PNG previews. Live display was outside this headless run.
+
+## USB RVC2 retest
+
+After USB access was fixed, the attached camera identified itself as an
+**OAK-D-PRO** (RVC2): IMX378 RGB on CAM_A and OV9282 mono sensors on CAM_B/C.
+The Jetson's existing DepthAI 3.10.0 environment recorded separate five-frame
+DAI and NPY captures. Each saved five RGB, left and right frames, a PNG preview,
+complete metadata, and the configured three-second warmup. Native cv-methods
+stereo replay generated five 1280 × 800 depth maps and five disparity maps from
+each archive; all sampled depth maps had nonzero pixels. The first DAI replay
+attempt failed during stream startup, and a fresh attempt succeeded for all
+five pairs. No ToF sensor was present.
 
 ## Reproduction
 
