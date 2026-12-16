@@ -7,20 +7,21 @@ Depth generation used cv-methods commit `e309713d622454ee79c864e565fea9b03c5cb41
 
 ## Capture and replay
 
-| Camera | OS | Successful capture cases | Hardware depth generation |
+| Device name | OS version | Capture result | Depth generation result |
 | --- | --- | --- | --- |
-| RVC2 OAK-TOF | RVC2 firmware | DAI, NPY, DAI with raw ToF | Stereo on RVC4 for all three variants and on RVC2 for NPY and DAI with raw ToF |
-| RVC2 OAK-D-SR-POE | RVC2 firmware | DAI | Stereo on RVC4 |
-| RVC4 OAK-4-LITE-W-POE | 1.47.0 | DAI, NPY | Stereo and neural for both formats |
-| RVC4 OAK-4-D-W | 1.44.0 | DAI | Stereo and neural |
-| RVC4 OAK4-D-PRO-W | 1.49.1 | DAI | Stereo and neural |
-| RVC4 OAK4-S | 1.48.0 | NPY, including a zero-warmup control | Single RGB stream |
-| RVC4 OAK-4-FFC | 1.50.0 | NPY | Single monochrome stream |
+| RVC2 OAK-TOF | Not applicable | PASS: DAI, NPY, DAI with raw ToF | PASS: stereo on RVC4 for all three variants and on RVC2 for NPY and DAI with raw ToF |
+| RVC2 OAK-D-SR-POE | Not applicable | PASS: DAI; raw retest blocked by SDK discovery | PASS: stereo on RVC4 |
+| RVC4 OAK-4-LITE-W-POE | 1.47.0 | PASS: DAI, NPY | PASS: stereo and neural for both formats |
+| RVC4 OAK-4-D-W | 1.44.0 | PASS: DAI | PASS: stereo and neural |
+| RVC4 OAK4-D-PRO-W | 1.49.1 | PASS: DAI | PASS: stereo and neural |
+| RVC4 OAK4-S | 1.48.0 | PASS: NPY, including a zero-warmup control | Not applicable: single RGB stream |
+| RVC4 OAK-4-FFC-AMAZON-SKU-E | 1.50.0 | PASS: NPY | Not applicable: single monochrome stream |
 
 Successful captures contained five files per stream. The artifact audit reloaded
 each image and depth map, parsed every calibration file, checked that each
-preview PNG was nonblank, and matched image previews pixel-for-pixel to their
-first archived frame. The two stereo files in each pair shared a filename
+original single-stream preview PNG was nonblank, and matched those image previews
+pixel-for-pixel to their first archived frame. The subsequent contact-sheet preview
+change is validated separately below. The two stereo files in each pair shared a filename
 timestamp. Recorded left/right timestamps retained their native skew, at most
 30 µs in the audited runs. Both RVC2 ToF devices produced 640 × 480 RAW16
 unfiltered and filtered depth with identical device timestamps. Stereo image
@@ -79,3 +80,17 @@ conda run -n dai3 python -m unittest discover -s tests -p test_unified_capture.p
 Use `--format npy` for NumPy archives, `--raw-tof` for the extra sensor
 payload, `--warmup 0` for the warmup control, and `--method neural` for
 NeuralDepth. The five focused recorder tests passed.
+
+## Contact-sheet preview update
+
+The saved preview now uses the standalone ToF recorder's renderer: `preview.png`,
+two columns, 320 × 200 image areas with 26-pixel labels, aspect-preserving
+letterboxing, and percentile-scaled decoded depth. Every image and decoded-depth
+stream contributes its first saved frame; raw sensor payloads are omitted.
+This changes only preview rendering; the hardware capture and depth-generation
+results above refer to the recorded revision, not a new hardware run.
+
+Regenerated contact sheets from all 11 saved captures (both DAI and NPY) and
+compared them byte-for-byte with the standalone recorder's renderer: **11/11
+passed**. A four-stream ToF/stereo sheet was also visually inspected. Existing
+full-resolution previews remain in those historical capture folders.

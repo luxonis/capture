@@ -32,7 +32,9 @@ The left and right cameras are paired by DepthAI Sync. Each pair shares the left
 device timestamp in milliseconds as its filename suffix so the depth tools can
 open the pair. Each frame's original device timestamp and sequence number
 are retained in metadata. RGB and ToF are collected independently of stereo.
-The session folder contains a PNG preview, device EEPROM calibration in
+The session folder contains `preview.png`, a two-column contact sheet matching the
+standalone ToF recorder (labeled 320 × 200 thumbnails of the first saved image
+and decoded-depth frames; raw payloads omitted), device EEPROM calibration in
 `calib.json`, and output intrinsics and geometry for each imaging stream in
 `metadata.json`. By default each frame is stored as a native DepthAI `.dai` file. With `--format npy`, color is stored as BGR,
 decoded depth as its numeric array, and raw ToF sensor data as a byte array.

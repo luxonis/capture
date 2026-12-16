@@ -11,6 +11,8 @@ import cv2
 import depthai as dai
 import numpy as np
 
+from capture_preview import CapturePreview
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -263,9 +265,10 @@ def main():
             try:
                 pipeline.start()
                 frames = capture(pipeline, queues, descriptions, folder, args, counts)
-                preview = next(name for name in ("left", "rgb", *frames) if name in frames)
-                if not cv2.imwrite(str(folder / f"preview_{preview}.png"),
-                                   display_frame(frames[preview], descriptions[preview]["kind"])):
+                preview = CapturePreview(streams)
+                for name, frame in frames.items():
+                    preview.add(name, frame)
+                if preview.write(folder) is None:
                     raise RuntimeError("Could not write capture preview")
                 metadata["complete"] = True
             finally:
