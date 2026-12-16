@@ -123,6 +123,31 @@ export DEPTHAI_SEARCH_TIMEOUT=15000 DEPTHAI_BOOTUP_TIMEOUT=25000
 # Use --device-ip "<verified-device-id>" --platform rvc2 with generate.py.
 ```
 
+## OAK-D-SR-POE rerun on 2026-12-16
+
+The later rerun used DepthAI 3.12.1, recorder revision `28ae1cb`, and the
+same cv-methods revision. The camera reported factory bootloader 0.0.28
+before testing. The SDK reported 100 Mbit/s Ethernet during native replay.
+
+| Mode | DAI capture | DAI native stereo | NPY capture | NPY native stereo |
+| --- | --- | --- | --- | --- |
+| Standard | Pass | Pass | Pass | Pass |
+| Raw ToF | Pass | Pass | Pass | Pass |
+
+All four capture cases passed at the default 10 FPS request with a
+three-second warmup. Each saved five frames from the left and right cameras
+and the filtered and unfiltered ToF streams. Raw ToF cases also saved five
+9,850,880-byte RAW10 payloads. Each preview reloaded as a nonblank PNG,
+and all four calibration exports matched the pre-update copy byte for byte.
+
+The standard NPY case previously failed during streaming. In this rerun
+its five stereo pairs spanned 6.6 seconds with frame sequence gaps. The
+maximum left–right timestamp skew across all four captures was 24 µs.
+
+All four same-device native RVC2 stereo replays produced five finite
+1280 × 800 depth maps containing nonzero pixels. Raw NPY replay needed
+one retry after SDK boot discovery failed.
+
 ## Additional RVC4 ToF retest
 
 OAK-4-LITE-TOF-POE (OAK4-LITE-TOF R1), OS 1.49.1, DepthAI 3.12.1,
