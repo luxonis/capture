@@ -39,5 +39,3 @@ Each capture contains per-stream frames, `preview.png`, calibration in
 settings, and frame timestamps. Stereo frames are paired for depth processing.
 ToF captures include decoded depth and, on RVC2, depth before host filtering.
 Raw ToF capture can produce frame gaps when bandwidth is insufficient.
-
-The previous recorder remains available as `capture_data_stereo.py`.
