@@ -1,21 +1,42 @@
 # Unified capture hardware validation
 
+Automated tests passed for all five focused recorder cases.
+
 Tested on 2026-12-16 with DepthAI 3.12.1. Recorder source commit
 `b45e0f9`, `capture_data.py` SHA-256
 `b0d966ef0ed895924d9e27bb8d9b057317a1fabafa52c52121c91bbca563da6f`.
 Depth generation used cv-methods commit `e309713d622454ee79c864e565fea9b03c5cb415`.
 
-## Capture and replay
+## Initial capture and replay
 
-| Device name | OS version | Capture result | Depth generation result |
-| --- | --- | --- | --- |
-| RVC2 OAK-TOF | Not applicable | PASS: DAI, NPY, DAI with raw ToF | PASS: stereo on RVC4 for all three variants and on RVC2 for NPY and DAI with raw ToF |
-| RVC2 OAK-D-SR-POE | Not applicable | PASS: DAI; raw retest blocked by SDK discovery | PASS: stereo on RVC4 |
-| RVC4 OAK-4-LITE-W-POE | 1.47.0 | PASS: DAI, NPY | PASS: stereo and neural for both formats |
-| RVC4 OAK-4-D-W | 1.44.0 | PASS: DAI | PASS: stereo and neural |
-| RVC4 OAK4-D-PRO-W | 1.49.1 | PASS: DAI | PASS: stereo and neural |
-| RVC4 OAK4-S | 1.48.0 | PASS: NPY, including a zero-warmup control | Not applicable: single RGB stream |
-| RVC4 OAK-4-FFC-AMAZON-SKU-E | 1.50.0 | PASS: NPY | Not applicable: single monochrome stream |
+| Device | OS version | DAI capture | NPY capture | Raw ToF DAI capture |
+| --- | --- | --- | --- | --- |
+| RVC2 OAK-TOF | N/A | Pass | Pass | Pass |
+| RVC2 OAK-D-SR-POE | N/A | Pass | Not run | Blocked |
+| RVC4 OAK-4-LITE-W-POE | 1.47.0 | Pass | Pass | N/A |
+| RVC4 OAK-4-D-W | 1.44.0 | Pass | Not run | N/A |
+| RVC4 OAK4-D-PRO-W | 1.49.1 | Pass | Not run | N/A |
+| RVC4 OAK4-S | 1.48.0 | Not run | Pass | N/A |
+| RVC4 OAK-4-FFC-AMAZON-SKU-E | 1.50.0 | Not run | Pass | N/A |
+| USB RVC2 | N/A | Blocked | Blocked | Not run |
+| RVC4 ToF (model unverified) | Unknown | Blocked | Blocked | Blocked |
+| Standard stereo camera (model unverified) | Unknown | Blocked | Blocked | Not run |
+
+| Capture device | DAI stereo replay | NPY stereo replay | Raw ToF DAI stereo replay | DAI neural replay | NPY neural replay |
+| --- | --- | --- | --- | --- | --- |
+| RVC2 OAK-TOF | Blocked | Pass | Pass | N/A | N/A |
+| RVC2 OAK-D-SR-POE | Blocked | Not run | Blocked | N/A | N/A |
+| RVC4 OAK-4-LITE-W-POE | Pass | Pass | N/A | Pass | Pass |
+| RVC4 OAK-4-D-W | Pass | Not run | N/A | Pass | Not run |
+| RVC4 OAK4-D-PRO-W | Pass | Not run | N/A | Pass | Not run |
+| RVC4 OAK4-S | N/A | N/A | N/A | N/A | N/A |
+| RVC4 OAK-4-FFC-AMAZON-SKU-E | N/A | N/A | N/A | N/A | N/A |
+| USB RVC2 | Blocked | Blocked | Not run | N/A | N/A |
+| RVC4 ToF (model unverified) | Blocked | Blocked | Blocked | Blocked | Blocked |
+| Standard stereo camera (model unverified) | Blocked | Blocked | Not run | Not run | Not run |
+
+Stereo and neural replay used the same platform as the capture in this table.
+The OAK4-S NPY run included a zero-warmup control.
 
 Successful captures contained five files per stream. The artifact audit reloaded
 each image and depth map, parsed every calibration file, checked that each
@@ -49,16 +70,90 @@ the capture pipeline started.
 Each successful stereo replay produced five finite depth maps with nonzero
 pixels on its 1280 × 800 output grid. Neural depth produced five finite
 maps with nonzero pixels on its 768 × 480 output grid. Native RVC2 stereo
-replay also encountered intermittent SDK device discovery failures. RVC4
-stereo replay succeeded for every saved capture containing a stereo pair.
+replay also encountered intermittent SDK device discovery failures. As an archive portability check, RVC4 stereo replay succeeded for every saved
+capture containing a stereo pair, including the RVC2 archives.
+
+## RVC2 bootloader retest
+
+The retest used DepthAI 3.12.1 and recorder commit `97afca5`, with the same
+cv-methods revision. Both cameras initially reported network factory bootloader
+0.0.28. The SDK utility wrote its bundled 0.0.29 to the recoverable user slot.
+
+| Device | Before | After reboot |
+| --- | --- | --- |
+| OAK-TOF | Factory 0.0.28 | Pass: running user bootloader 0.0.29 |
+| OAK-D-SR-POE | Factory 0.0.28 | Fail: running factory 0.0.28 after the user image was registered |
+
+The factory bootloader is the recovery path if the user bootloader fails to
+start. [Luxonis Bootloader documentation](https://docs.luxonis.com/software-v3/depthai/depthai-components/bootloader)
+
+The OAK-D-SR-POE utility acknowledged the write, then exhausted its
+post-reboot verification attempts. A later idle read reported factory
+0.0.28. Its registered user image size and checksum matched the
+OAK-TOF's active user image.
+
+| Device | Mode | DAI capture | DAI native stereo | NPY capture | NPY native stereo |
+| --- | --- | --- | --- | --- | --- |
+| OAK-TOF | Standard | Pass | Pass | Pass | Pass |
+| OAK-TOF | Raw ToF | Pass | Pass | Pass | Pass |
+| OAK-D-SR-POE | Standard | Pass | Pass | Fail | Blocked |
+| OAK-D-SR-POE | Raw ToF | Pass | Pass | Pass | Pass |
+| OAK-D-SR-POE | Standard, 2 FPS control | Not run | Not run | Pass | Pass |
+
+Each passing capture saved five frames per stream and its calibration
+JSON matched the pre-update export byte for byte. Each passing native
+stereo run produced five finite 1280 × 800 depth maps containing nonzero
+pixels. Replay run metadata verified the same RVC2 device that recorded
+each capture.
+
+The standard OAK-D-SR-POE NPY retry reached pipeline startup, then the
+SDK reported XLink stream errors and a device crash. The recorder marked
+the archive incomplete. The SDK reported 100 Mbit/s Ethernet for this
+camera. Both raw samples contained five 9,850,880-byte RAW10 payloads, with
+sequence gaps across 3.80 seconds for DAI and 4.20 seconds for NPY.
+
+For the OAK-D-SR-POE retry, select the device by its verified device ID
+in both commands below, even though the recorder's argument is named
+`--ip`. The timeouts are in milliseconds. Use `--platform rvc2` on
+the replay command to assert the connected platform.
+
+```bash
+export DEPTHAI_SEARCH_TIMEOUT=15000 DEPTHAI_BOOTUP_TIMEOUT=25000
+# Use --ip "<verified-device-id>" with capture_data.py.
+# Use --device-ip "<verified-device-id>" --platform rvc2 with generate.py.
+```
+
+## Additional RVC4 ToF retest
+
+OAK-4-LITE-TOF-POE (OAK4-LITE-TOF R1), OS 1.49.1, DepthAI 3.12.1,
+recorder commit `97afca5`.
+
+| Test | DAI | NPY |
+| --- | --- | --- |
+| Standard RGB, left, right and ToF depth capture | Pass | Pass |
+| Native RVC4 stereo replay | Pass | Pass |
+| Combined raw ToF and stereo capture, 10 FPS | Fail | Fail |
+| Raw ToF at 2 FPS | Fail: unsupported sensor rate | Not run |
+
+Each standard capture saved five frames per stream and a contact-sheet preview.
+ToF depth was 804 × 672 RAW16, with 68.4–70.6% nonzero pixels and nonzero
+median depth 1.875–1.883 m. Each standard archive generated five finite
+1280 × 800 stereo maps with nonzero pixels on RVC4.
+
+Both raw capture attempts saved five RGB, ToF depth and raw frames but no
+stereo pairs before their 15/20-second timeout. The archives remained incomplete.
+Raw frames were RAW10, 1344 × 7244, with 19,472,384 payload bytes per frame.
+Sequence gaps were observed. A 2 FPS control was rejected before capture:
+the sensor supports 10–30 FPS. Combined raw and stereo capture is not validated
+on this device; lowering the requested rate below 10 FPS is not supported.
 
 ## Coverage limits
 
 The USB-connected Myriad X was visible to the remote host. The SDK reported
 insufficient USB permissions under the user account, and the host required
-interactive sudo authentication. Other known RVC4 ToF cameras were either
-already in use or absent from SDK discovery, so the RVC4 ToF paths and their
-payload throughput remain unverified. A requested additional stereo endpoint
+interactive sudo authentication. The originally requested RVC4 ToF camera remained busy/unavailable; the
+additional RVC4 ToF device was tested as described above. Its combined raw
+and stereo capture failed, and sustained payload throughput remains unverified. A requested additional stereo endpoint
 was absent from SDK discovery and could not be identified for safe capture.
 The audit checked saved PNG previews. Live display was outside this headless run.
 
@@ -79,7 +174,7 @@ conda run -n dai3 python -m unittest discover -s tests -p test_unified_capture.p
 
 Use `--format npy` for NumPy archives, `--raw-tof` for the extra sensor
 payload, `--warmup 0` for the warmup control, and `--method neural` for
-NeuralDepth. The five focused recorder tests passed.
+NeuralDepth.
 
 ## Contact-sheet preview update
 
