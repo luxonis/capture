@@ -1,5 +1,48 @@
 # Unified capture hardware validation
 
+## DepthAI 3.13.0 DAI-only round
+
+Tested on 2026-12-16 with stable DepthAI **3.13.0**, recorder commit
+`0a6c1fad62086a656f56b6310b05b1afe9309347`, and cv-methods commit
+`e309713d622454ee79c864e565fea9b03c5cb415`. Capture metadata and replay
+runtime logs/run metadata verified the SDK version. All five recorder regression
+tests passed. No NPY capture was rerun in this round.
+
+| Device | OS version | DAI capture | Raw ToF DAI | Native stereo replay | Neural replay |
+|---|---|---|---|---|---|
+| RVC2 OAK-TOF | N/A | Pass | Pass | Pass: standard and raw | N/A |
+| RVC2 OAK-D-SR-POE | N/A | Pass | Pass | Pass: standard and raw | N/A |
+| RVC4 OAK-4-LITE-W-POE | 1.47.0 | Pass | N/A | Pass | Pass |
+| RVC4 OAK-4-D-W | 1.44.0 | Pass | N/A | Pass | Fail: all-zero maps on two runs |
+| RVC4 OAK4-D-PRO-W | 1.49.1 | Pass | N/A | Pass | Pass |
+| RVC4 OAK4-S | 1.48.0 | Pass | N/A | N/A: RGB only | N/A |
+| RVC4 OAK-4-FFC-AMAZON-SKU-E | 1.50.0 | Pass | N/A | N/A: one mono sensor | N/A |
+| RVC4 OAK-4-LITE-TOF-POE | 1.49.1 | Pass | Fail: no stereo pairs before timeout | Pass: standard | Pass: standard |
+| USB RVC2 OAK-D-PRO | N/A | Pass | N/A | Pass | N/A |
+
+All nine standard DAI captures and both RVC2 raw-ToF captures passed. Each
+completed archive saved exactly five frames per stream after a three-second
+warmup, with calibration, complete metadata and readable contact-sheet preview.
+The USB OAK-D-PRO environment was upgraded from 3.10.0 to 3.13.0 using a binary
+wheel without dependency updates; a rollback wheel and dependency snapshot
+were retained. No capture code, device OS or bootloader was changed for this round.
+
+All nine stereo-bearing successful archives generated five finite, nonzero
+native stereo depth maps each (45 maps). Three of four RVC4 neural replays
+produced five nonzero maps each (15 maps). OAK-4-D-W on OS 1.44.0 instead
+produced five all-zero maps, and a second run on the same archive/device
+repeated that result. Both jobs exited successfully, so output inspection was
+necessary to identify this failure. This does not establish its cause or depth accuracy.
+
+The extra RVC4 Lite ToF raw capture failed: RGB, ToF depth and raw payloads
+saved five frames each, but stereo saved zero pairs before the timeout. The
+archive remained incomplete. No unsupported low-FPS retry was performed.
+OAK-D-SR-POE still reported a 100 Mbit/s link; sequence gaps included up to
+700 ms between decoded ToF frames and 2000 ms between raw payloads. The
+requested 10 FPS is not a measured sustained capture rate.
+
+## Earlier SDK rounds
+
 Automated tests passed for all five focused recorder cases.
 
 Tested on 2026-12-16 with DepthAI 3.12.1. Recorder source commit
