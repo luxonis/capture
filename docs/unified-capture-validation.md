@@ -13,26 +13,28 @@ tests passed. No NPY capture was rerun in this round.
 | RVC2 OAK-TOF | N/A | Pass | Pass | Pass: standard and raw | N/A |
 | RVC2 OAK-D-SR-POE | N/A | Pass | Pass | Pass: standard and raw | N/A |
 | RVC4 OAK-4-LITE-W-POE | 1.47.0 | Pass | N/A | Pass | Pass |
-| RVC4 OAK-4-D-W | 1.44.0 | Pass | N/A | Pass | Fail: all-zero maps on two runs |
 | RVC4 OAK4-D-PRO-W | 1.49.1 | Pass | N/A | Pass | Pass |
 | RVC4 OAK4-S | 1.48.0 | Pass | N/A | N/A: RGB only | N/A |
 | RVC4 OAK-4-FFC-AMAZON-SKU-E | 1.50.0 | Pass | N/A | N/A: one mono sensor | N/A |
 | RVC4 OAK-4-LITE-TOF-POE | 1.49.1 | Pass | Fail: no stereo pairs before timeout | Pass: standard | Pass: standard |
 | USB RVC2 OAK-D-PRO | N/A | Pass | N/A | Pass | N/A |
 
-All nine standard DAI captures and both RVC2 raw-ToF captures passed. Each
+The eight included standard DAI captures and both RVC2 raw-ToF captures passed. Each
 completed archive saved exactly five frames per stream after a three-second
 warmup, with calibration, complete metadata and readable contact-sheet preview.
 The USB OAK-D-PRO environment was upgraded from 3.10.0 to 3.13.0 using a binary
 wheel without dependency updates; a rollback wheel and dependency snapshot
 were retained. No capture code, device OS or bootloader was changed for this round.
 
-All nine stereo-bearing successful archives generated five finite, nonzero
-native stereo depth maps each (45 maps). Three of four RVC4 neural replays
-produced five nonzero maps each (15 maps). OAK-4-D-W on OS 1.44.0 instead
-produced five all-zero maps, and a second run on the same archive/device
-repeated that result. Both jobs exited successfully, so output inspection was
-necessary to identify this failure. This does not establish its cause or depth accuracy.
+The eight included stereo-bearing successful archives generated five finite,
+nonzero native stereo depth maps each (40 maps). All three included RVC4
+neural replays produced five nonzero maps each (15 maps).
+
+OAK-4-D-W is excluded from further testing and the current matrix at the user's
+request: it faces a dark room with noisy, obstructed views. Historical capture
+and stereo replay passed, but neural depth was all zero on two runs. A later
+investigation found confidence below the default threshold of 125. This is not
+classified as an SDK defect; the historical artifacts are retained.
 
 The extra RVC4 Lite ToF raw capture failed: RGB, ToF depth and raw payloads
 saved five frames each, but stereo saved zero pairs before the timeout. The
