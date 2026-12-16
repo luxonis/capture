@@ -5,14 +5,14 @@ import unittest
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import depthai as dai
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from capture_data import capture, save_frame
+from capture_data import build_streams, capture, save_frame
 
 
 class FrameQueue:
@@ -39,6 +39,74 @@ class FrameQueue:
 
 
 class UnifiedCaptureTest(unittest.TestCase):
+    def test_explicit_routes_only_for_rvc4_raw_tof(self):
+        sockets = dai.CameraBoardSocket
+        calibration = SimpleNamespace(
+            getStereoLeftCameraId=lambda: sockets.CAM_C,
+            getStereoRightCameraId=lambda: sockets.CAM_B,
+        )
+
+        class Camera:
+            def __init__(self):
+                self.initialControl = MagicMock()
+                self.raw = object()
+
+            def build(self, socket):
+                self.socket = socket
+                return self
+
+            def requestOutput(self, *args, **kwargs):
+                return object()
+
+        for platform in (dai.Platform.RVC2, dai.Platform.RVC4):
+            for raw in (False, True):
+                for has_tof in (False, True):
+                    with self.subTest(platform=platform, raw=raw, has_tof=has_tof):
+                        sensors = [
+                            (sockets.CAM_A, dai.CameraSensorType.COLOR),
+                            (sockets.CAM_B, dai.CameraSensorType.MONO),
+                            (sockets.CAM_C, dai.CameraSensorType.MONO),
+                        ]
+                        if has_tof:
+                            sensors.append((sockets.CAM_D, dai.CameraSensorType.TOF))
+                        features = [SimpleNamespace(
+                            socket=socket, supportedTypes=[sensor], sensorName="test",
+                            width=1280, height=800, hasAutofocus=False,
+                        ) for socket, sensor in sensors]
+                        device = SimpleNamespace(
+                            getPlatform=lambda: platform,
+                            getConnectedCameraFeatures=lambda: features,
+                        )
+                        cameras = []
+                        tof_camera = Camera().build(sockets.CAM_D)
+                        tof = MagicMock()
+                        tof.build.return_value = tof
+                        tof.getAllNodes.return_value = [tof_camera]
+
+                        def create(kind):
+                            if kind is Camera:
+                                camera = Camera()
+                                cameras.append(camera)
+                                return camera
+                            return tof
+
+                        args = SimpleNamespace(raw_tof=raw, fps=10, tof_profile="mid")
+                        with patch("capture_data.dai.node.Camera", Camera):
+                            if raw and not has_tof:
+                                with self.assertRaisesRegex(RuntimeError, "requires a connected ToF"):
+                                    build_streams(SimpleNamespace(create=create), device, calibration, args)
+                            else:
+                                build_streams(SimpleNamespace(create=create), device, calibration, args)
+                        expected = {sockets.CAM_C: "2", sockets.CAM_B: "1", sockets.CAM_D: "0"}
+                        enabled = platform == dai.Platform.RVC4 and raw and has_tof
+                        for camera in [*cameras, tof_camera]:
+                            if enabled and camera.socket in expected:
+                                camera.initialControl.setMisc.assert_called_once_with(
+                                    "beta-full-ife", expected[camera.socket]
+                                )
+                            else:
+                                camera.initialControl.setMisc.assert_not_called()
+
     def record(self, queues, **options):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)

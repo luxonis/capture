@@ -1,6 +1,31 @@
 # Unified capture hardware validation
 
-## DepthAI 3.13.0 DAI-only round
+## RVC4 raw-ToF routing fix
+
+The production recorder now assigns dedicated camera-processing paths only
+when raw ToF is requested on RVC4 with a detected ToF sensor: ToF path 0,
+calibration-defined left path 2, and right path 1. RGB retains automatic routing.
+The guard leaves RVC2 and standard RVC4 capture unchanged. Six regression tests
+passed on DepthAI 3.13.0, including platform, raw flag, ToF presence, and swapped
+stereo-role coverage. Independent code review found no issues.
+
+Hardware retest: OAK-4-LITE-TOF-POE, OS 1.49.1, DepthAI 3.13.0,
+10 FPS request, three-second warmup, five DAI frames per stream. Tested
+`capture_data.py` SHA-256:
+`85af9d713f7885a87c48f8cff3807a87358ac8f55469848e3ee576bc419446c4`.
+
+| Test | Result |
+| --- | --- |
+| Raw ToF capture | Pass: five RGB, left, right, ToF depth and raw ToF frames |
+| Native stereo replay of raw-mode archive | Pass: five nonzero 1280 × 800 depth maps |
+| Standard capture regression | Pass: five RGB, left, right and ToF depth frames |
+| Archive and preview checks | Pass: all 45 DAI files reload; both contact sheets decode |
+
+This supersedes the earlier raw-mode timeout below. Raw-mode saved stereo frames
+were 1.0–1.5 seconds apart and ToF frames about 0.4–0.5 seconds apart; successful
+capture does not establish sustained 10 FPS. No device OS or bootloader changed.
+
+## DepthAI 3.13.0 DAI-only round before the routing fix
 
 Tested on 2026-12-16 with stable DepthAI **3.13.0**, recorder commit
 `0a6c1fad62086a656f56b6310b05b1afe9309347`, and cv-methods commit

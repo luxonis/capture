@@ -47,7 +47,12 @@ def build_streams(pipeline, device, calibration, args):
         left if left != sockets.AUTO else sockets.CAM_B: "left",
         right if right != sockets.AUTO else sockets.CAM_C: "right",
     }
-    is_rvc2 = device.getPlatform() == dai.Platform.RVC2
+    platform = device.getPlatform()
+    is_rvc2 = platform == dai.Platform.RVC2
+    features = device.getConnectedCameraFeatures()
+    route_raw_tof = args.raw_tof and platform == dai.Platform.RVC4 and any(
+        dai.CameraSensorType.TOF in feature.supportedTypes for feature in features
+    )
     streams = {}
     tof_found = False
 
@@ -59,7 +64,7 @@ def build_streams(pipeline, device, calibration, args):
             {"socket": feature.socket.name, "sensor": feature.sensorName, "kind": kind},
         )
 
-    for feature in device.getConnectedCameraFeatures():
+    for feature in features:
         socket = feature.socket
         if dai.CameraSensorType.TOF in feature.supportedTypes:
             tof_found = True
@@ -77,6 +82,8 @@ def build_streams(pipeline, device, calibration, args):
                                    if isinstance(node, dai.node.Camera)), None)
                     if camera is None:
                         raise RuntimeError("This DepthAI build does not expose the RVC4 ToF camera")
+                    if route_raw_tof:
+                        camera.initialControl.setMisc("beta-full-ife", "0")
                     raw = camera.raw
                 add("tof_raw", raw, feature, "raw")
             continue
@@ -84,6 +91,8 @@ def build_streams(pipeline, device, calibration, args):
         color = dai.CameraSensorType.COLOR in feature.supportedTypes
         role = roles.get(socket, "rgb" if color else socket.name.lower())
         camera = pipeline.create(dai.node.Camera).build(socket)
+        if route_raw_tof and role in ("left", "right"):
+            camera.initialControl.setMisc("beta-full-ife", "2" if role == "left" else "1")
         if feature.hasAutofocus:
             camera.initialControl.setAutoFocusMode(dai.CameraControl.AutoFocusMode.CONTINUOUS_VIDEO)
         frame_type = dai.ImgFrame.Type.NV12 if color else dai.ImgFrame.Type.GRAY8

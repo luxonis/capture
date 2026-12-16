@@ -18,8 +18,10 @@ decoded depth. These streams use the ToF sensor's output grid.
 from decoded depth and can increase link and disk bandwidth substantially.
 At 10 FPS, a 1344 × 7244 16-bit stream alone represents about 195 MB/s before
 transport overhead. Lower `--fps` only within the sensor's supported range.
-The tested RVC4 Lite ToF rejects rates below 10 FPS; combined raw-ToF and
-stereo capture timed out at 10 FPS, so that mode remains unverified.
+For RVC4 raw-ToF capture, the recorder assigns dedicated processing paths to
+ToF and the stereo cameras so all streams can run together. Other capture modes
+retain automatic routing. The tested RVC4 Lite ToF rejects rates below 10 FPS;
+saved frames may still have gaps when transport cannot keep up.
 SDK and firmware support for sensor packets varies, so the script reports a
 timeout if the requested stream doesn't arrive.
 
